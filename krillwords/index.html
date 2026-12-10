@@ -116,7 +116,7 @@ function rarityPct(w){const base={3:90,4:70,5:45,6:24,7:9}[Math.min(7,w.length)]
 function show(id){["start","play","end","board","auth"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
 const CFG={url:"https://tlmicyxzrariibhzymph.supabase.co",key:"sb_publishable_PV9GlngLVimxducyO5cNzw_T5mpCCA8"};
 let sb=null;
-let profile="Player";
+let profile="Player",offlineWhy="";
 const authMsg=m=>{$("authmsg").textContent=m||""};
 async function afterAuth(){
  const {data}=await sb.auth.getSession();if(!data.session)return;
@@ -127,11 +127,12 @@ async function afterAuth(){
 }
 async function initCloud(){
  try{
-  if(!window.supabase||CFG.url.indexOf("PASTE")===0)return status();
+  if(!window.supabase){offlineWhy="sign-in library did not load";$("signout").classList.add("hide");return status()}
+  if(CFG.url.indexOf("PASTE")===0){offlineWhy="Supabase keys are missing from index.html";$("signout").classList.add("hide");return status()}
   sb=window.supabase.createClient(CFG.url,CFG.key);
   const {data}=await sb.auth.getSession();
   if(data.session)await afterAuth();else show("auth");
- }catch(e){cloud=false}
+ }catch(e){cloud=false;offlineWhy=String(e&&e.message||e)}
  status();
 }
 async function signUp(){
@@ -165,7 +166,7 @@ function firstId(w){const r=rows(w).sort((a,b)=>a.first-b.first);return r.length
 async function names(ids,w){const o={};ids.forEach(i=>{const d=all.find(x=>x.id===i);o[i]=(d&&d.t[w]&&d.t[w].nick)||"Player"});return o}
 async function status(){
  const el=$("status");
- if(!cloud){el.textContent="Leaderboard is offline. Your scores still save on this device.";return}
+ if(!cloud){el.textContent="Leaderboard is offline ("+(offlineWhy||"not signed in")+"). Your scores still save on this device.";return}
  if(!await loadAll()){el.textContent="Couldn’t load the leaderboard. You can still play.";return}
  const r=rows(SETS[setIdx]);
  el.textContent=r.length?r.length+(r.length===1?" player has":" players have")+" played this ticket. Top score: "+r[0].best+".":"Nobody has played this ticket yet. Be the first.";
