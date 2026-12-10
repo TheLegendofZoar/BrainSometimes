@@ -114,7 +114,7 @@ const tno=w=>SETS.indexOf(w)+1;
 const fmt=ts=>new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 function rarityPct(w){const base={3:90,4:70,5:45,6:24,7:9}[Math.min(7,w.length)]||90;const j=(hash(w+SETS[setIdx])%27)-13;return Math.max(2,Math.min(97,base+j))}
 function show(id){["start","play","end","board","auth"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
-const CFG={url:"PASTE_SUPABASE_URL",key:"PASTE_SUPABASE_PUBLISHABLE_KEY"};
+const CFG={url:"https://tlmicyxzrariibhzymph.supabase.co",key:"sb_publishable_PV9GlngLVimxducyO5cNzw_T5mpCCA8"};
 let sb=null;
 let profile="Player";
 const authMsg=m=>{$("authmsg").textContent=m||""};
