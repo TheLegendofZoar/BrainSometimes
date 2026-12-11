@@ -43,3 +43,47 @@ create policy "players add their own score" on public.scores for insert to authe
 create policy "players update their own score" on public.scores for update to authenticated
   using (auth.uid() = player_id)
   with check (auth.uid() = player_id and nickname = (select username from public.profiles where id = auth.uid()));
+
+-- Totals across all tickets (used by the leaderboard "Total score" view)
+create or replace view public.player_totals with (security_invoker = true) as
+select player_id, max(nickname) as nickname, sum(best)::int as total, count(*)::int as tickets
+from public.scores group by player_id;
+grant select on public.player_totals to anon, authenticated;
+
+-- Part 2: score checks, rarity lookup, profile columns
+alter table public.scores
+  add column if not exists rarest text,
+  add column if not exists rarest_pct int,
+  add column if not exists bonus int not null default 0;
+
+create or replace function public.check_score() returns trigger
+language plpgsql as $$
+declare ws text[]; w text; rem text; ch text; i int;
+begin
+  if new.ticket !~ '^[a-z]{7}$' then raise exception 'bad ticket'; end if;
+  ws := case when new.words = '' then '{}'::text[] else string_to_array(new.words, ',') end;
+  if cardinality(ws) > 250 then raise exception 'too many words'; end if;
+  foreach w in array ws loop
+    if w !~ '^[a-z]{3,7}$' then raise exception 'bad word'; end if;
+    rem := new.ticket;
+    for i in 1..length(w) loop
+      ch := substr(w, i, 1);
+      if position(ch in rem) = 0 then raise exception 'word not on ticket'; end if;
+      rem := overlay(rem placing '' from position(ch in rem) for 1);
+    end loop;
+  end loop;
+  if new.rarest is not null and not (new.rarest = any(ws)) then raise exception 'bad rarest'; end if;
+  if new.bonus < 0 or new.bonus > 100 then raise exception 'bad bonus'; end if;
+  if new.best < 0 or new.best > cardinality(ws) * 300 + 100 then raise exception 'score too high'; end if;
+  return new;
+end $$;
+drop trigger if exists check_score on public.scores;
+create trigger check_score before insert or update on public.scores
+  for each row execute function public.check_score();
+
+create or replace function public.word_rarity(t text, w text)
+returns table(players int, finders int) language sql stable as $$
+  select count(*)::int, (count(*) filter (where w = any(string_to_array(words, ','))))::int
+  from public.scores where ticket = t and player_id <> auth.uid()
+$$;
+grant execute on function public.word_rarity(text, text) to authenticated;
