@@ -46,7 +46,7 @@ button.main{background:var(--rare);color:#042018;border-color:var(--rare)}
 .hide{display:none!important}
 .note{font-size:12px;color:var(--mute);text-align:center;margin:0}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
-.row .b{padding:12px 6px;font-size:15px}.lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}.lb li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--bg)}.lb b{color:var(--pts)}.tag{font-style:normal;font-size:12px;color:var(--rare);margin-left:8px}.hrow{text-align:left;font-size:15px}.fld{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px "Bricolage Grotesque",system-ui,sans-serif}.tile{position:relative}.tile .v{position:absolute;right:14%;bottom:12%;font-size:12px;font-weight:700;opacity:.85}#play.paused .pz{display:none}</style>
+.row .b{padding:12px 6px;font-size:15px}.lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}.lb li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--bg)}.lb b{color:var(--pts)}.tag{font-style:normal;font-size:12px;color:var(--rare);margin-left:8px}.hrow{text-align:left;font-size:15px}.fld{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px "Bricolage Grotesque",system-ui,sans-serif}.tile{position:relative}.tile .v{position:absolute;right:14%;bottom:12%;font-size:12px;font-weight:700;opacity:.85}#play.paused .pz{display:none}.tile.bk{background:var(--surf);border:1px solid var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center}.tile.bk svg{width:46%;height:46%}</style>
 </head>
 <body>
 <main>
@@ -77,8 +77,7 @@ button.main{background:var(--rare);color:#042018;border-color:var(--rare)}
   <div id="cover" class="card hide"><p style="margin:0;font-size:18px">Paused. Your letters are hidden.</p><button class="b main" id="resume">Resume</button></div>
   <div class="tiles pz" id="tiles"></div>
   <div class="row pz">
-   <button class="b" id="del">Delete</button>
-   <button class="b" id="clr">Clear all</button>
+   <button class="b" id="clr">Clear Word</button>
    <button class="b" id="shuf">Shuffle</button>
    <button class="b main" id="sub2">Submit</button>
   </div>
@@ -322,6 +321,9 @@ function shuffle(){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.ran
 function render(){
  const el=$("tiles");el.innerHTML="";
  order.forEach(i=>{const b=document.createElement("button");b.className="tile";b.textContent=L[i];const v=document.createElement("span");v.className="v";v.textContent=LV[L[i]]||1;b.appendChild(v);b.disabled=pick.includes(i);b.setAttribute("aria-label","Letter "+L[i]+", worth "+(LV[L[i]]||1));b.onclick=()=>{if(over)return;pick.push(i);render()};el.appendChild(b)});
+ const bk=document.createElement("button");bk.className="tile bk";bk.setAttribute("aria-label","Backspace");
+ bk.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m12 9 6 6M18 9l-6 6"/></svg>';
+ bk.onclick=()=>{if(!over){pick.pop();render()}};el.appendChild(bk);
  $("cur").textContent=pick.map(i=>L[i]).join("");
 }
 function clearAll(){pick=[];render();say("")}
@@ -365,7 +367,6 @@ $("go").onclick=start;
 $("signin").onclick=signIn;$("signup").onclick=signUp;$("signout").onclick=signOut;
 $("again").onclick=()=>{drawTicket();start()};
 $("home").onclick=home;$("profBtn").onclick=showProfile;$("hintBtn").onclick=hint;$("pauseBtn").onclick=()=>setPause(true);$("resume").onclick=()=>setPause(false);$("bsel").onchange=e=>renderBoard(e.target.value);
-$("del").onclick=()=>{pick.pop();render()};
 $("clr").onclick=clearAll;
 $("shuf").onclick=shuffle;$("sub2").onclick=submit;
 $("boardBtn").onclick=()=>showBoard("__total");
